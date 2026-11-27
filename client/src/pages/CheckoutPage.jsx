@@ -5,6 +5,7 @@ import {
   Banknote, Award, AlertCircle, Gift
 } from 'lucide-react';
 import { useShop } from '../context/useShop';
+import { getImageUrl, DEFAULT_PRODUCT_IMAGE } from '../utils/api';
 
 export const CheckoutPage = () => {
   const { 
@@ -242,7 +243,7 @@ export const CheckoutPage = () => {
                   <div key={idx} className="py-2.5 flex items-center justify-between text-xs">
                     <div className="flex items-center gap-3">
                       <img 
-                        src={item.image || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&q=80&w=800'} 
+                        src={getImageUrl(item.image, DEFAULT_PRODUCT_IMAGE)} 
                         alt={item.name} 
                         className="w-10 h-10 object-cover rounded-lg border border-ivory-300" 
                       />
@@ -523,7 +524,7 @@ export const CheckoutPage = () => {
                 {cart.map((item) => (
                   <div key={item.cartItemId} className="py-3 flex gap-3">
                     <img 
-                      src={item.image || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&q=80&w=800'} 
+                      src={getImageUrl(item.image, DEFAULT_PRODUCT_IMAGE)} 
                       alt={item.name} 
                       className="w-14 h-14 object-cover rounded-xl border border-ivory-200 shrink-0" 
                     />

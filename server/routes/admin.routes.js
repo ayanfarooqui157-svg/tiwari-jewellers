@@ -13,23 +13,34 @@ if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadDir),
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    const cleanName = path.basename(file.originalname, ext).replace(/[^a-zA-Z0-9]/g, '-').slice(0, 20);
-    cb(null, `tj-${Date.now()}-${cleanName}${ext}`);
-  }
-});
+const MIME_TO_EXT = {
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'image/avif': '.avif',
+  'image/svg+xml': '.svg'
+};
+
+function buildUploadFilename(file) {
+  const rawExt = path.extname(file.originalname || '').toLowerCase();
+  const ext = rawExt || MIME_TO_EXT[file.mimetype] || '.png';
+  const base = path.basename(file.originalname || 'image', rawExt);
+  const cleanName = base.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 20) || 'image';
+  return `tj-${Date.now()}-${cleanName}${ext}`;
+}
 
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB limit
   fileFilter: (req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) {
+    if (file.mimetype && file.mimetype.startsWith('image/')) {
       cb(null, true);
     } else {
-      cb(new Error('Only image files (JPG, PNG, WEBP) are permitted.'));
+      const err = new Error('Only image files (JPG, PNG, WEBP) are permitted.');
+      err.status = 400;
+      cb(err);
     }
   }
 });
@@ -40,17 +51,45 @@ const router = Router();
 router.use(requireAdmin);
 
 // POST /api/admin/upload - upload product photograph
-router.post('/upload', upload.single('image'), (req, res, next) => {
+router.post('/upload', upload.single('image'), async (req, res, next) => {
   try {
-    if (!req.file) {
+    if (!req.file || !req.file.buffer) {
       return res.status(400).json({ success: false, message: 'No image file uploaded' });
     }
-    const fileUrl = `/uploads/${req.file.filename}`;
+
+    const filename = buildUploadFilename(req.file);
+    let savedLocally = false;
+    let savedInMongo = false;
+
+    try {
+      await fs.promises.mkdir(uploadDir, { recursive: true });
+      await fs.promises.writeFile(path.join(uploadDir, filename), req.file.buffer);
+      savedLocally = true;
+    } catch (diskErr) {
+      console.warn('⚠️ Failed to write upload to local disk:', diskErr.message);
+    }
+
+    try {
+      savedInMongo = await dataStore.saveUpload({
+        filename,
+        contentType: req.file.mimetype,
+        data: req.file.buffer,
+        size: req.file.size
+      });
+    } catch (mongoErr) {
+      console.warn('⚠️ Failed to persist upload to MongoDB:', mongoErr.message);
+    }
+
+    if (!savedLocally && !savedInMongo) {
+      return res.status(500).json({ success: false, message: 'Failed to store uploaded image' });
+    }
+
+    const fileUrl = `/uploads/${filename}`;
     res.json({
       success: true,
       message: 'Photograph uploaded successfully to boutique storage',
       url: fileUrl,
-      filename: req.file.filename
+      filename
     });
   } catch (error) {
     next(error);

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Heart, Star, ShoppingBag, Eye, Check } from 'lucide-react';
 import { useShop } from '../context/useShop';
+import { getProductImages } from '../utils/api';
 
 export const ProductCard = ({ product }) => {
   const { 
@@ -16,7 +17,8 @@ export const ProductCard = ({ product }) => {
   const [justAdded, setJustAdded] = useState(false);
 
   const isWishlisted = wishlist.includes(product.id);
-  const hasSecondaryImage = product.images && product.images.length > 1;
+  const images = getProductImages(product);
+  const hasSecondaryImage = images.length > 1;
 
   const handleQuickAdd = (e) => {
     e.stopPropagation();
@@ -46,7 +48,7 @@ export const ProductCard = ({ product }) => {
       <div className="relative aspect-square overflow-hidden bg-ivory-100">
         {/* Primary Image */}
         <img
-          src={product.images[0]}
+          src={images[0]}
           alt={product.name}
           className={`w-full h-full object-cover object-center transition-all duration-700 ease-out ${
             isHovered && hasSecondaryImage ? 'opacity-0 scale-105' : 'opacity-100 group-hover:scale-105'
@@ -57,7 +59,7 @@ export const ProductCard = ({ product }) => {
         {/* Secondary Hover Image */}
         {hasSecondaryImage && (
           <img
-            src={product.images[1]}
+            src={images[1]}
             alt={`${product.name} alternate view`}
             className={`w-full h-full object-cover object-center absolute inset-0 transition-all duration-700 ease-out ${
               isHovered ? 'opacity-100 scale-105' : 'opacity-0 pointer-events-none'

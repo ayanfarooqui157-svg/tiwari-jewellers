@@ -7,7 +7,13 @@ export const notFoundHandler = (req, res, next) => {
 
 export const errorHandler = (err, req, res, next) => {
   console.error('💥 Unhandled Exception:', err);
-  const status = err.status || err.statusCode || 500;
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(400).json({
+      success: false,
+      message: 'Image file size exceeds the 10 MB limit.'
+    });
+  }
+  const status = err.status || err.statusCode || (err.name === 'MulterError' ? 400 : 500);
   res.status(status).json({
     success: false,
     message: err.message || 'Internal Server Error',

@@ -5,6 +5,7 @@ import {
   Tag, Gift, Check
 } from 'lucide-react';
 import { useShop } from '../context/useShop';
+import { getImageUrl, DEFAULT_PRODUCT_IMAGE } from '../utils/api';
 
 export const CartDrawer = () => {
   const { 
@@ -126,7 +127,7 @@ export const CartDrawer = () => {
             cart.map((item) => (
               <div key={item.cartItemId} className="py-4 flex gap-4">
                 <img
-                  src={item.image}
+                  src={getImageUrl(item.image, DEFAULT_PRODUCT_IMAGE)}
                   alt={item.name}
                   className="w-20 h-20 object-cover rounded-xl border border-ivory-300 shrink-0 bg-ivory-100"
                 />

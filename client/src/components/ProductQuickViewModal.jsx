@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Star, ShoppingBag, ShieldCheck, Heart, ArrowRight, Check } from 'lucide-react';
 import { useShop } from '../context/useShop';
+import { getProductImages } from '../utils/api';
 
 export const ProductQuickViewModal = () => {
   const { 
@@ -35,9 +36,7 @@ export const ProductQuickViewModal = () => {
 
   const product = quickViewProduct;
   const isWishlisted = wishlist.includes(product.id);
-  const images = (Array.isArray(product.images) && product.images.length > 0)
-    ? product.images
-    : [product.image || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&q=80&w=800'];
+  const images = getProductImages(product);
   const safeImageIdx = selectedImage < images.length ? selectedImage : 0;
 
   const currentSize = selectedSize || (product.availableSizes && product.availableSizes[0]) || 'Standard';

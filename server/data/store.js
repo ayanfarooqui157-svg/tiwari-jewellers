@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import bcrypt from 'bcryptjs';
+import { Binary } from 'mongodb';
 import { INITIAL_PRODUCTS, INITIAL_CATEGORIES, INITIAL_ORDERS, INITIAL_COUPONS } from './products.js';
 import { connectDB, isConnected, getCollection } from '../database/connection.js';
 import { config } from '../config/index.js';
@@ -138,6 +139,38 @@ class DataStore {
     }
   }
 
+  async saveUpload({ filename, contentType, data, size }) {
+    if (!isConnected() || !filename || !data) return false;
+    const col = getCollection('uploads');
+    if (!col) return false;
+    await col.updateOne(
+      { filename },
+      {
+        $set: {
+          filename,
+          contentType: contentType || 'application/octet-stream',
+          data: Binary.isValid?.(data) ? data : new Binary(data),
+          size: Number(size) || data.length || 0,
+          createdAt: new Date().toISOString()
+        }
+      },
+      { upsert: true }
+    );
+    return true;
+  }
+
+  async getUpload(filename) {
+    if (!isConnected() || !filename) return null;
+    try {
+      const col = getCollection('uploads');
+      if (!col) return null;
+      return await col.findOne({ filename });
+    } catch (err) {
+      console.warn('MongoDB Atlas upload read notice:', err.message);
+      return null;
+    }
+  }
+
   getDefaultUsers() {
     const adminEmail = (config.admin?.email || "admin@tiwarijewellers.com").toLowerCase().trim();
     const adminPassword = config.admin?.password || "RoyalTiwari@Admin2026";
@@ -261,6 +294,36 @@ class DataStore {
   }
 
   // ========================
+  // UPLOADS (MongoDB Persistence)
+  // ========================
+  async saveUpload({ filename, contentType, data, size }) {
+    if (!isConnected() || !filename || !data) return false;
+    const col = getCollection('uploads');
+    if (!col) return false;
+    await col.updateOne(
+      { filename },
+      {
+        $set: {
+          filename,
+          contentType: contentType || 'application/octet-stream',
+          data: Binary.isValid?.(data) ? data : new Binary(data),
+          size: size || data.length,
+          createdAt: new Date().toISOString()
+        }
+      },
+      { upsert: true }
+    );
+    return true;
+  }
+
+  async getUpload(filename) {
+    if (!isConnected() || !filename) return null;
+    const col = getCollection('uploads');
+    if (!col) return null;
+    return col.findOne({ filename });
+  }
+
+  // ========================
   // PRODUCTS
   // ========================
   getProducts({ category, material, metal, minPrice, maxPrice, search, sort, badge, inStock } = {}) {
@@ -351,6 +414,14 @@ class DataStore {
     return this.products.find(p => p.id && p.id.toLowerCase() === cleanId);
   }
 
+  normalizeImages(imagesInput, fallback = 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=900&q=80') {
+    const rawList = Array.isArray(imagesInput) ? imagesInput : [imagesInput];
+    const cleaned = rawList
+      .map(img => (typeof img === 'string' ? img.trim() : ''))
+      .filter(Boolean);
+    return cleaned.length > 0 ? cleaned : (fallback ? [fallback] : []);
+  }
+
   addProduct(productData) {
     const newId = `tj-${Date.now().toString().slice(-4)}`;
     const categoryCode = (productData.category || 'JEW').slice(0, 3).toUpperCase();
@@ -382,9 +453,7 @@ class DataStore {
       isNew: true,
       inStock: Number(productData.stockQuantity || 10) > 0,
       stockQuantity: Number(productData.stockQuantity || 10),
-      images: Array.isArray(productData.images) && productData.images.length > 0 
-        ? productData.images 
-        : [productData.images || "https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=900&q=80"],
+      images: this.normalizeImages(productData.images),
       description: productData.description || "Artisanal fine jewellery crafted with BIS certified authenticity.",
       specifications: {
         grossWeight: productData.grossWeight || "3.50 g",
@@ -431,10 +500,11 @@ class DataStore {
       updated.inStock = updated.stockQuantity > 0;
     }
 
-    if (updates.images && Array.isArray(updates.images)) {
-      updated.images = updates.images;
-    } else if (updates.images) {
-      updated.images = [updates.images];
+    if (updates.images !== undefined) {
+      updated.images = this.normalizeImages(
+        updates.images,
+        current.images?.[0] || 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=900&q=80'
+      );
     }
 
     this.products[idx] = updated;

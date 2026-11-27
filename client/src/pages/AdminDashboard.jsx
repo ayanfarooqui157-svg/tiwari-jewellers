@@ -5,6 +5,7 @@ import {
   ArrowUpRight, ShieldCheck, Search, MessageSquare, Upload, Lock
 } from 'lucide-react';
 import { useShop } from '../context/useShop';
+import { getImageUrl, getProductPrimaryImage } from '../utils/api';
 
 export const AdminDashboard = () => {
   const { user, token, setIsAuthOpen, products, fetchProducts, showToast, formatPrice, navigateTo } = useShop();
@@ -43,6 +44,7 @@ export const AdminDashboard = () => {
   const [formGrossWeight, setFormGrossWeight] = useState('3.5 g');
   const [formDiamondWeight, setFormDiamondWeight] = useState('0.50 ct');
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [previewErrorUrl, setPreviewErrorUrl] = useState('');
 
   // File upload handler for product photographs
   const handleFileUpload = async (e) => {
@@ -63,7 +65,8 @@ export const AdminDashboard = () => {
         body: formData
       });
       const data = await res.json();
-      if (data.success && data.url) {
+      if (res.ok && data.success && data.url) {
+        setPreviewErrorUrl('');
         setFormImageUrl(data.url);
         showToast('Image Uploaded', 'Product photograph uploaded to vault storage.', 'gold');
       } else {
@@ -73,6 +76,7 @@ export const AdminDashboard = () => {
       showToast('Error', err.message || 'Image upload failed', 'error');
     } finally {
       setUploadingImage(false);
+      e.target.value = '';
     }
   };
 
@@ -163,6 +167,7 @@ export const AdminDashboard = () => {
   // Open Add Product Modal
   const handleOpenAddModal = () => {
     setEditingProduct(null);
+    setPreviewErrorUrl('');
     setFormName('');
     setFormCategory('Rings');
     setFormMetal('18K Yellow Gold');
@@ -183,6 +188,7 @@ export const AdminDashboard = () => {
   // Open Edit Product Modal
   const handleOpenEditModal = (prod) => {
     setEditingProduct(prod);
+    setPreviewErrorUrl('');
     setFormName(prod.name || '');
     setFormCategory(prod.category || 'Rings');
     setFormMetal(prod.metal || '18K Yellow Gold');
@@ -203,8 +209,9 @@ export const AdminDashboard = () => {
   // Save Product (Create or Update)
   const handleSaveProduct = async (e) => {
     e.preventDefault();
-    if (!formName || !formPrice) return;
+    if (!formName || !formPrice || uploadingImage) return;
 
+    const trimmedImage = formImageUrl.trim();
     const payload = {
       name: formName,
       category: formCategory,
@@ -216,7 +223,7 @@ export const AdminDashboard = () => {
       discount: Number(formDiscount),
       stockQuantity: Number(formStock),
       inStock: Number(formStock) > 0,
-      images: [formImageUrl],
+      images: trimmedImage ? [trimmedImage] : [],
       badge: formBadge,
       description: formDescription,
       grossWeight: formGrossWeight,
@@ -224,29 +231,26 @@ export const AdminDashboard = () => {
     };
 
     try {
-      if (editingProduct) {
-        // Update
-        const res = await fetch(`/api/admin/products/${editingProduct.id}`, {
-          method: 'PUT',
-          headers: getAdminHeaders(),
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        if (data.success) {
-          showToast('Product Updated', `${data.data.name} modified successfully.`, 'gold');
-        }
-      } else {
-        // Create
-        const res = await fetch('/api/admin/products', {
-          method: 'POST',
-          headers: getAdminHeaders(),
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        if (data.success) {
-          showToast('Product Added', `${data.data.name} added to catalog!`, 'gold');
-        }
+      const endpoint = editingProduct ? `/api/admin/products/${editingProduct.id}` : '/api/admin/products';
+      const method = editingProduct ? 'PUT' : 'POST';
+      const res = await fetch(endpoint, {
+        method,
+        headers: getAdminHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showToast('Save Failed', data.message || 'Could not save product.', 'error');
+        return;
       }
+
+      showToast(
+        editingProduct ? 'Product Updated' : 'Product Added',
+        editingProduct
+          ? `${data.data.name} modified successfully.`
+          : `${data.data.name} added to catalog!`,
+        'gold'
+      );
       setIsProductModalOpen(false);
       fetchProducts();
       loadAdminData();
@@ -534,7 +538,7 @@ export const AdminDashboard = () => {
                 </thead>
                 <tbody className="divide-y divide-ivory-200">
                   {filteredAdminProducts.map((prod) => {
-                    const thumb = (prod.images && prod.images[0]) || prod.image || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&q=80&w=800';
+                    const thumb = getProductPrimaryImage(prod);
                     return (
                       <tr key={prod.id} className="hover:bg-ivory/50">
                         <td className="py-3 px-2 flex items-center gap-3">
@@ -900,7 +904,10 @@ export const AdminDashboard = () => {
                       <input
                         type="text"
                         value={formImageUrl}
-                        onChange={(e) => setFormImageUrl(e.target.value)}
+                        onChange={(e) => {
+                          setPreviewErrorUrl('');
+                          setFormImageUrl(e.target.value);
+                        }}
                         placeholder="Or paste image URL..."
                         className="w-full px-3 py-2.5 text-xs border border-ivory-300 rounded-xl outline-none focus:border-burgundy"
                       />
@@ -908,27 +915,43 @@ export const AdminDashboard = () => {
                   </div>
 
                   {/* Image Preview */}
-                  {formImageUrl && (
-                    <div className="flex items-center gap-3 p-2 bg-ivory rounded-xl border border-ivory-200">
-                      <img 
-                        src={formImageUrl} 
-                        alt="Preview" 
-                        className="w-12 h-12 object-cover rounded-lg border border-ivory-300"
-                        onError={(e) => { e.target.style.display = 'none'; }}
-                      />
-                      <div className="flex-1 min-w-0 text-xs">
-                        <p className="font-semibold text-charcoal truncate">{formImageUrl}</p>
-                        <p className="text-[10px] text-emerald-800 font-medium">Ready for publication</p>
+                  {formImageUrl && (() => {
+                    const previewSrc = getImageUrl(formImageUrl, '');
+                    const hasPreviewError = previewErrorUrl === formImageUrl;
+                    return (
+                      <div className="flex items-center gap-3 p-2 bg-ivory rounded-xl border border-ivory-200">
+                        {!hasPreviewError && previewSrc ? (
+                          <img 
+                            key={previewSrc}
+                            src={previewSrc} 
+                            alt="Preview" 
+                            className="w-12 h-12 object-cover rounded-lg border border-ivory-300 shrink-0"
+                            onError={() => setPreviewErrorUrl(formImageUrl)}
+                          />
+                        ) : (
+                          <div className="w-12 h-12 rounded-lg border border-red-200 bg-red-50 flex items-center justify-center text-[10px] font-bold text-red-600 shrink-0">
+                            Error
+                          </div>
+                        )}
+                        <div className="flex-1 min-w-0 text-xs">
+                          <p className="font-semibold text-charcoal truncate">{formImageUrl}</p>
+                          <p className={`text-[10px] font-medium ${hasPreviewError ? 'text-red-600' : 'text-emerald-800'}`}>
+                            {hasPreviewError ? 'Could not load preview from image source' : 'Ready for publication'}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPreviewErrorUrl('');
+                            setFormImageUrl('');
+                          }}
+                          className="text-xs text-red-600 hover:underline px-2 py-1"
+                        >
+                          Remove
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setFormImageUrl('')}
-                        className="text-xs text-red-600 hover:underline px-2 py-1"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  )}
+                    );
+                  })()}
                 </div>
 
                 <div className="sm:col-span-2">
@@ -953,9 +976,10 @@ export const AdminDashboard = () => {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-3 rounded-xl bg-burgundy hover:bg-burgundy-600 text-gold-200 text-xs font-bold uppercase tracking-wider"
+                  disabled={uploadingImage}
+                  className="flex-1 py-3 rounded-xl bg-burgundy hover:bg-burgundy-600 disabled:opacity-60 text-gold-200 text-xs font-bold uppercase tracking-wider"
                 >
-                  {editingProduct ? 'Save Changes' : 'Publish Product'}
+                  {uploadingImage ? 'Uploading Image...' : (editingProduct ? 'Save Changes' : 'Publish Product')}
                 </button>
               </div>
             </form>

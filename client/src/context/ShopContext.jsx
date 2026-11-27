@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ShopContext } from './shop-context';
+import { DEFAULT_PRODUCT_IMAGE } from '../utils/api';
 
 export const ShopProvider = ({ children }) => {
   const [products, setProducts] = useState([]);
@@ -158,9 +159,11 @@ export const ShopProvider = ({ children }) => {
     const size = selectedSize || (product.availableSizes && product.availableSizes[0]) || 'Standard';
     const metal = selectedMetal || product.metal || 'Standard';
     const cartItemId = `${product.id}-${size}-${metal}`;
-    const safeImage = Array.isArray(product.images) && product.images.length > 0
-      ? product.images[0]
-      : (typeof product.images === 'string' ? product.images : 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=600&q=80');
+    const safeImage = (Array.isArray(product.images)
+      ? product.images.find(img => typeof img === 'string' && img.trim())
+      : (typeof product.images === 'string' && product.images.trim()))
+      || (typeof product.image === 'string' && product.image.trim())
+      || DEFAULT_PRODUCT_IMAGE;
 
     setCart(prev => {
       const existing = prev.find(item => item.cartItemId === cartItemId);

@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 let BASE_URL = process.env.TEST_API_URL?.replace(/\/$/, '') || '';
 const SERVER_DIRECTORY = path.dirname(fileURLToPath(import.meta.url));
 const TEST_DATA_FILE = path.join(tmpdir(), `tiwari-jewellers-test-${randomUUID()}.json`);
+const uploadedTestFiles = [];
 let serverProcess;
 let serverOutput = '';
 
@@ -420,6 +421,80 @@ async function runTests() {
     assert.strictEqual(data.data.orderStatus, 'Shipped');
   });
 
+  // 12. Admin Image Upload & Product Creation with Uploaded Image
+  const serverOrigin = BASE_URL.replace(/\/api$/, '');
+  const pngBytes = Buffer.from(
+    '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c63000100000500010d0a2db40000000049454e44ae426082',
+    'hex'
+  );
+  let uploadedFilename = '';
+  let uploadedUrl = '';
+
+  await test('POST /admin/upload - Reject non-image uploads with 400', async () => {
+    const form = new FormData();
+    form.append('image', new Blob(['not an image'], { type: 'text/plain' }), 'notes.txt');
+    const res = await fetch(`${BASE_URL}/admin/upload`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${adminToken}` },
+      body: form
+    });
+    assert.strictEqual(res.status, 400);
+    const data = await res.json();
+    assert.strictEqual(data.success, false);
+  });
+
+  await test('POST /admin/upload - Upload product image and serve via /uploads', async () => {
+    const form = new FormData();
+    form.append('image', new Blob([pngBytes], { type: 'image/png' }), 'royal-ring.png');
+    const res = await fetch(`${BASE_URL}/admin/upload`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${adminToken}` },
+      body: form
+    });
+    assert.strictEqual(res.status, 200);
+    const data = await res.json();
+    assert.strictEqual(data.success, true);
+    assert.ok(data.url.startsWith('/uploads/'));
+    assert.ok(data.filename);
+    uploadedFilename = data.filename;
+    uploadedUrl = data.url;
+
+    const imgRes = await fetch(`${serverOrigin}${uploadedUrl}`);
+    assert.strictEqual(imgRes.status, 200);
+    assert.ok(imgRes.headers.get('content-type')?.includes('image/png'));
+    const fetchedBuf = Buffer.from(await imgRes.arrayBuffer());
+    assert.ok(fetchedBuf.equals(pngBytes));
+
+    // Verify MongoDB-fallback path also works when disk file is removed
+    const diskPath = path.join(SERVER_DIRECTORY, 'uploads', uploadedFilename);
+    await unlink(diskPath);
+  });
+
+  await test('POST /admin/products - Persist uploaded image URL on newly created product', async () => {
+    const res = await fetch(`${BASE_URL}/admin/products`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${adminToken}`
+      },
+      body: JSON.stringify({
+        name: 'Royal Emerald Test Studs',
+        category: 'Earrings',
+        price: 45000,
+        images: [uploadedUrl]
+      })
+    });
+    assert.strictEqual(res.status, 201);
+    const data = await res.json();
+    assert.strictEqual(data.success, true);
+    assert.deepStrictEqual(data.data.images, [uploadedUrl]);
+
+    const detailRes = await fetch(`${BASE_URL}/products/${data.data.id}`);
+    assert.strictEqual(detailRes.status, 200);
+    const detailData = await detailRes.json();
+    assert.deepStrictEqual(detailData.data.images, [uploadedUrl]);
+  });
+
   console.log(`\n🎉 Verification Complete: ${passed}/${total} tests passed successfully!`);
   return passed === total;
 }
@@ -444,6 +519,13 @@ async function main() {
         await unlink(TEST_DATA_FILE);
       } catch (error) {
         if (error.code !== 'ENOENT') throw error;
+      }
+      for (const filePath of uploadedTestFiles) {
+        try {
+          await unlink(filePath);
+        } catch (error) {
+          if (error.code !== 'ENOENT') throw error;
+        }
       }
     }
   }

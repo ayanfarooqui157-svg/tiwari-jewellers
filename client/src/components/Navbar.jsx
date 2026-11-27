@@ -6,6 +6,7 @@ import {
   LogOut, Package, Settings
 } from 'lucide-react';
 import { useShop } from '../context/useShop';
+import { getProductPrimaryImage } from '../utils/api';
 
 export const Navbar = () => {
   const { 
@@ -518,7 +519,7 @@ export const Navbar = () => {
                       Found {searchResults.length} matching pieces:
                     </p>
                     {searchResults.map((product) => {
-                      const thumb = (product.images && product.images[0]) || product.image || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&q=80&w=800';
+                      const thumb = getProductPrimaryImage(product);
                       return (
                         <div
                           key={product.id}

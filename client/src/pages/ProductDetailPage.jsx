@@ -1,22 +1,23 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Star, Heart, ShoppingBag, Zap, ShieldCheck, 
-  Truck, RefreshCw, Award, Check, ChevronRight, 
+import {
+  Star, Heart, ShoppingBag, Zap, ShieldCheck,
+  Truck, RefreshCw, Award, Check, ChevronRight,
   MapPin, Sparkles, MessageSquarePlus
 } from 'lucide-react';
 import { useShop } from '../context/useShop';
 import { ProductCard } from '../components/ProductCard';
+import { getProductImages } from '../utils/api';
 
 export const ProductDetailPage = () => {
-  const { 
-    selectedProductId, 
-    products, 
-    addToCart, 
-    navigateTo, 
-    wishlist, 
-    toggleWishlist, 
+  const {
+    selectedProductId,
+    products,
+    addToCart,
+    navigateTo,
+    wishlist,
+    toggleWishlist,
     showToast,
-    formatPrice 
+    formatPrice
   } = useShop();
 
   const [fetchedProduct, setFetchedProduct] = useState(null);
@@ -27,7 +28,7 @@ export const ProductDetailPage = () => {
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState('specs'); // 'specs', 'description', 'hallmark', 'care'
   const [justAdded, setJustAdded] = useState(false);
-  
+
   // Pincode checker state
   const [pincode, setPincode] = useState('110001');
   const [pincodeResult, setPincodeResult] = useState(null);
@@ -59,9 +60,7 @@ export const ProductDetailPage = () => {
   ].filter((v, i, a) => a.indexOf(v) === i);
   const currentMetal = selectedMetal || product?.metal || availableMetals[0];
 
-  const images = (Array.isArray(product?.images) && product.images.length > 0)
-    ? product.images
-    : [product?.image || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&q=80&w=800'];
+  const images = getProductImages(product);
   const safeImageIdx = activeImageIndex < images.length ? activeImageIndex : 0;
 
   useEffect(() => {
@@ -178,7 +177,7 @@ export const ProductDetailPage = () => {
   return (
     <div className="bg-ivory min-h-screen py-6 sm:py-8 pb-24 lg:pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         {/* Breadcrumb */}
         <nav className="flex items-center gap-2 text-xs text-charcoal-400 mb-4 sm:mb-6 font-sans overflow-x-auto whitespace-nowrap pb-1">
           <button onClick={() => navigateTo('home')} className="hover:text-burgundy transition-colors shrink-0">Home</button>
@@ -192,10 +191,10 @@ export const ProductDetailPage = () => {
 
         {/* MAIN PRODUCT DETAIL GRID */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 bg-white rounded-3xl p-4 sm:p-8 lg:p-10 border border-ivory-300 shadow-sm mb-10 sm:mb-14">
-          
+
           {/* LEFT: GALLERY (7 COLS) */}
           <div className="lg:col-span-7 flex flex-col-reverse sm:flex-row gap-4">
-            
+
             {/* Thumbnails */}
             {images.length > 1 && (
               <div className="flex sm:flex-col gap-3 overflow-x-auto sm:overflow-y-auto sm:w-24 shrink-0 pb-2 sm:pb-0">
@@ -203,11 +202,10 @@ export const ProductDetailPage = () => {
                   <button
                     key={idx}
                     onClick={() => setActiveImageIndex(idx)}
-                    className={`w-18 h-18 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border-2 transition-all shrink-0 bg-ivory-100 ${
-                      safeImageIdx === idx 
-                        ? 'border-burgundy ring-2 ring-burgundy/20 scale-[1.02]' 
+                    className={`w-18 h-18 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border-2 transition-all shrink-0 bg-ivory-100 ${safeImageIdx === idx
+                        ? 'border-burgundy ring-2 ring-burgundy/20 scale-[1.02]'
                         : 'border-ivory-300 opacity-70 hover:opacity-100'
-                    }`}
+                      }`}
                   >
                     <img src={img} alt="thumbnail" className="w-full h-full object-cover" />
                   </button>
@@ -238,11 +236,10 @@ export const ProductDetailPage = () => {
               {/* Wishlist Floating Button */}
               <button
                 onClick={() => toggleWishlist(product.id)}
-                className={`absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-md ${
-                  isWishlisted 
-                    ? 'bg-burgundy text-white scale-110' 
+                className={`absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-md ${isWishlisted
+                    ? 'bg-burgundy text-white scale-110'
                     : 'bg-white/90 text-charcoal-400 hover:text-burgundy hover:bg-white'
-                }`}
+                  }`}
                 title="Save to Wishlist"
                 aria-label="Toggle wishlist"
               >
@@ -314,11 +311,10 @@ export const ProductDetailPage = () => {
                     <button
                       key={metal}
                       onClick={() => setSelectedMetal(metal)}
-                      className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition-all ${
-                        currentMetal === metal
+                      className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition-all ${currentMetal === metal
                           ? 'bg-burgundy text-gold-100 border-burgundy shadow-sm'
                           : 'bg-white text-charcoal-700 border-ivory-300 hover:border-burgundy'
-                      }`}
+                        }`}
                     >
                       {metal}
                     </button>
@@ -347,11 +343,10 @@ export const ProductDetailPage = () => {
                       <button
                         key={size}
                         onClick={() => setSelectedSize(size)}
-                        className={`min-w-10 px-3 py-2 text-xs font-bold rounded-xl border transition-all ${
-                          currentSize === size
+                        className={`min-w-10 px-3 py-2 text-xs font-bold rounded-xl border transition-all ${currentSize === size
                             ? 'bg-burgundy text-white border-burgundy shadow-sm scale-105'
                             : 'bg-white text-charcoal-700 border-ivory-300 hover:border-burgundy'
-                        }`}
+                          }`}
                       >
                         {size}
                       </button>
@@ -387,11 +382,10 @@ export const ProductDetailPage = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
                     onClick={handleAddToCart}
-                    className={`py-4 px-6 rounded-2xl font-sans font-bold text-xs uppercase tracking-widest transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 ${
-                      justAdded 
-                        ? 'bg-emerald-700 text-white' 
+                    className={`py-4 px-6 rounded-2xl font-sans font-bold text-xs uppercase tracking-widest transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 ${justAdded
+                        ? 'bg-emerald-700 text-white'
                         : 'bg-burgundy hover:bg-burgundy-600 text-gold-200'
-                    }`}
+                      }`}
                   >
                     {justAdded ? (
                       <>
@@ -489,9 +483,8 @@ export const ProductDetailPage = () => {
           <div className="flex flex-wrap border-b border-ivory-200 gap-4 sm:gap-8 mb-6">
             <button
               onClick={() => setActiveTab('specs')}
-              className={`pb-3 text-xs sm:text-sm font-serif font-bold uppercase tracking-wider transition-all relative ${
-                activeTab === 'specs' ? 'text-burgundy' : 'text-charcoal-400 hover:text-charcoal'
-              }`}
+              className={`pb-3 text-xs sm:text-sm font-serif font-bold uppercase tracking-wider transition-all relative ${activeTab === 'specs' ? 'text-burgundy' : 'text-charcoal-400 hover:text-charcoal'
+                }`}
             >
               Gold & Diamond Specifications
               {activeTab === 'specs' && <span className="absolute bottom-0 inset-x-0 h-0.5 bg-gold" />}
@@ -499,9 +492,8 @@ export const ProductDetailPage = () => {
 
             <button
               onClick={() => setActiveTab('description')}
-              className={`pb-3 text-xs sm:text-sm font-serif font-bold uppercase tracking-wider transition-all relative ${
-                activeTab === 'description' ? 'text-burgundy' : 'text-charcoal-400 hover:text-charcoal'
-              }`}
+              className={`pb-3 text-xs sm:text-sm font-serif font-bold uppercase tracking-wider transition-all relative ${activeTab === 'description' ? 'text-burgundy' : 'text-charcoal-400 hover:text-charcoal'
+                }`}
             >
               Artisan Design Story
               {activeTab === 'description' && <span className="absolute bottom-0 inset-x-0 h-0.5 bg-gold" />}
@@ -509,9 +501,8 @@ export const ProductDetailPage = () => {
 
             <button
               onClick={() => setActiveTab('hallmark')}
-              className={`pb-3 text-xs sm:text-sm font-serif font-bold uppercase tracking-wider transition-all relative ${
-                activeTab === 'hallmark' ? 'text-burgundy' : 'text-charcoal-400 hover:text-charcoal'
-              }`}
+              className={`pb-3 text-xs sm:text-sm font-serif font-bold uppercase tracking-wider transition-all relative ${activeTab === 'hallmark' ? 'text-burgundy' : 'text-charcoal-400 hover:text-charcoal'
+                }`}
             >
               Hallmark & Certification
               {activeTab === 'hallmark' && <span className="absolute bottom-0 inset-x-0 h-0.5 bg-gold" />}
@@ -519,9 +510,8 @@ export const ProductDetailPage = () => {
 
             <button
               onClick={() => setActiveTab('care')}
-              className={`pb-3 text-xs sm:text-sm font-serif font-bold uppercase tracking-wider transition-all relative ${
-                activeTab === 'care' ? 'text-burgundy' : 'text-charcoal-400 hover:text-charcoal'
-              }`}
+              className={`pb-3 text-xs sm:text-sm font-serif font-bold uppercase tracking-wider transition-all relative ${activeTab === 'care' ? 'text-burgundy' : 'text-charcoal-400 hover:text-charcoal'
+                }`}
             >
               Jewellery Care Guide
               {activeTab === 'care' && <span className="absolute bottom-0 inset-x-0 h-0.5 bg-gold" />}
@@ -827,11 +817,10 @@ export const ProductDetailPage = () => {
         <div className="flex items-center gap-2 flex-1 max-w-[240px]">
           <button
             onClick={handleAddToCart}
-            className={`flex-1 py-2.5 px-3 rounded-xl font-bold uppercase tracking-wider text-xs flex items-center justify-center gap-1.5 shadow transition-all ${
-              justAdded
+            className={`flex-1 py-2.5 px-3 rounded-xl font-bold uppercase tracking-wider text-xs flex items-center justify-center gap-1.5 shadow transition-all ${justAdded
                 ? 'bg-emerald-700 text-white'
                 : 'bg-burgundy hover:bg-burgundy-600 text-gold-200'
-            }`}
+              }`}
           >
             <ShoppingBag className="w-3.5 h-3.5 text-gold-200" />
             <span>{justAdded ? 'Added' : 'Add to Bag'}</span>

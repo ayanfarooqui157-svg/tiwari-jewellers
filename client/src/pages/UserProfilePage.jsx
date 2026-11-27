@@ -4,6 +4,7 @@ import {
   Trash2, ShoppingBag, CheckCircle2, Plus
 } from 'lucide-react';
 import { useShop } from '../context/useShop';
+import { getImageUrl, getProductPrimaryImage, DEFAULT_PRODUCT_IMAGE } from '../utils/api';
 
 export const UserProfilePage = () => {
   const {
@@ -337,7 +338,7 @@ export const UserProfilePage = () => {
                       <div key={i} className="py-3 flex items-center justify-between text-xs">
                         <div className="flex items-center gap-3">
                           <img 
-                            src={item.image || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&q=80&w=800'} 
+                            src={getImageUrl(item.image, DEFAULT_PRODUCT_IMAGE)} 
                             alt={item.name} 
                             className="w-12 h-12 object-cover rounded-xl border border-ivory-200" 
                           />
@@ -386,7 +387,7 @@ export const UserProfilePage = () => {
             ) : (
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
                 {wishlistedProducts.map((p) => {
-                  const thumb = (p.images && p.images[0]) || p.image || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&q=80&w=800';
+                  const thumb = getProductPrimaryImage(p);
                   return (
                     <div key={p.id} className="bg-white rounded-3xl overflow-hidden border border-ivory-300 shadow-sm flex flex-col justify-between group">
                       <div className="relative aspect-square overflow-hidden bg-ivory-100">

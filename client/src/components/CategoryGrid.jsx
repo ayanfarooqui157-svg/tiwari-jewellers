@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useShop } from '../context/useShop';
+import { getImageUrl } from '../utils/api';
 
 export const CategoryGrid = () => {
   const { categories, navigateToCategory } = useShop();
@@ -104,7 +105,7 @@ export const CategoryGrid = () => {
               {/* Category Image with Zoom Effect */}
               <div className="relative aspect-[4/5] overflow-hidden bg-ivory-200">
                 <img
-                  src={category.image}
+                  src={getImageUrl(category.image)}
                   alt={category.name}
                   className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-110"
                   loading="lazy"

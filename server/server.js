@@ -48,8 +48,43 @@ app.use(cors({
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Static files for uploaded images
+// Static files for uploaded images (local disk with MongoDB persistence fallback)
 app.use('/uploads', express.static(uploadsDir));
+app.get('/uploads/:filename', async (req, res, next) => {
+  try {
+    const filename = path.basename(req.params.filename || '');
+    if (!filename) return next();
+
+    const upload = await dataStore.getUpload(filename);
+    if (!upload || !upload.data) {
+      return next();
+    }
+
+    let buffer;
+    if (Buffer.isBuffer(upload.data)) {
+      buffer = upload.data;
+    } else if (upload.data.buffer) {
+      const length = typeof upload.data.position === 'number'
+        ? upload.data.position
+        : upload.data.buffer.byteLength;
+      buffer = Buffer.from(upload.data.buffer).subarray(0, length);
+    } else {
+      buffer = Buffer.from(upload.data);
+    }
+
+    res.setHeader('Content-Type', upload.contentType || 'application/octet-stream');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+
+    // Warm local disk cache asynchronously for subsequent requests
+    fs.promises.mkdir(uploadsDir, { recursive: true })
+      .then(() => fs.promises.writeFile(path.join(uploadsDir, filename), buffer))
+      .catch(() => {});
+
+    return res.send(buffer);
+  } catch (error) {
+    return next(error);
+  }
+});
 
 // Request logger
 app.use(requestLogger);
