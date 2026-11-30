@@ -173,7 +173,7 @@ class DataStore {
 
   getDefaultUsers() {
     const adminEmail = (config.admin?.email || "tiwarijewellersdholpur@gmail.com").toLowerCase().trim();
-    const adminPassword = config.admin?.password || "RoyalTiwari@Admin2026";
+    const adminPassword = config.admin?.password || "05tiwarijewellers";
     const adminName = config.admin?.name || "Ashish Tiwari (Director)";
     return [
       {
@@ -192,7 +192,7 @@ class DataStore {
 
   ensureAdminUser() {
     const adminEmail = (config.admin?.email || 'tiwarijewellersdholpur@gmail.com').toLowerCase().trim();
-    const adminPassword = config.admin?.password || 'RoyalTiwari@Admin2026';
+    const adminPassword = config.admin?.password || '05tiwarijewellers';
     const adminName = config.admin?.name || 'Ashish Tiwari (Director)';
 
     // Remove any demo customer Priya Sharma from users list and MongoDB
@@ -228,6 +228,14 @@ class DataStore {
       if (adminPassword) {
         admin.passwordHash = bcrypt.hashSync(adminPassword, 10);
       }
+    }
+
+    const duplicates = this.users.filter(u => u.id !== admin.id && u.email && u.email.toLowerCase() === adminEmail);
+    if (duplicates.length > 0) {
+      this.users = this.users.filter(u => u.id === admin.id || !u.email || u.email.toLowerCase() !== adminEmail);
+      duplicates.forEach(dup => {
+        if (dup.id) this.removeFromMongo('users', dup.id, 'id');
+      });
     }
 
     this.saveToFile();

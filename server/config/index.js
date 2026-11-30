@@ -23,7 +23,7 @@ export const config = {
   corsOrigin: process.env.CORS_ORIGIN || '*',
   admin: {
     email: process.env.ADMIN_EMAIL || 'tiwarijewellersdholpur@gmail.com',
-    password: process.env.ADMIN_PASSWORD || 'RoyalTiwari@Admin2026',
+    password: process.env.ADMIN_PASSWORD || '05tiwarijewellers',
     name: process.env.ADMIN_NAME || 'Ashish Tiwari (Director)'
   },
   razorpay: {

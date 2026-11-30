@@ -130,6 +130,7 @@ async function ensureServerRunning() {
       MONGODB_URI: '',
       JWT_SECRET: process.env.JWT_SECRET || 'tiwari-api-test-secret',
       ADMIN_EMAIL: 'tiwarijewellersdholpur@gmail.com',
+      ADMIN_PASSWORD: '05tiwarijewellers',
       GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || 'test-google-client-id.apps.googleusercontent.com',
       SMTP_HOST: '127.0.0.1',
       SMTP_PORT: String(smtpPort),
@@ -661,7 +662,7 @@ async function runTests() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         email: 'tiwarijewellersdholpur@gmail.com',
-        password: 'RoyalTiwari@Admin2026'
+        password: '05tiwarijewellers'
       })
     });
     assert.strictEqual(res.status, 200);
