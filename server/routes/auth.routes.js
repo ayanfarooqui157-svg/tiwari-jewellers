@@ -168,9 +168,16 @@ router.post('/register', (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Password must be at least 6 characters long' });
     }
 
-    const otpCheck = verifyOtpRecord('register', cleanEmail, otp);
-    if (!otpCheck.valid) {
-      return res.status(400).json({ success: false, message: otpCheck.message });
+    const smtpConfigured = isSmtpConfigured();
+    if (smtpConfigured) {
+      const otpCheck = verifyOtpRecord('register', cleanEmail, otp);
+      if (!otpCheck.valid) {
+        return res.status(400).json({
+          success: false,
+          requiresOtp: true,
+          message: otpCheck.message
+        });
+      }
     }
 
     const result = dataStore.registerUser({
@@ -178,7 +185,7 @@ router.post('/register', (req, res, next) => {
       email: cleanEmail,
       password,
       phone,
-      emailVerified: true
+      emailVerified: smtpConfigured
     });
     if (!result.success) {
       return res.status(400).json(result);
@@ -187,7 +194,9 @@ router.post('/register', (req, res, next) => {
     const token = generateToken(result.user);
     res.status(201).json({
       success: true,
-      message: 'Account created and Gmail verified successfully',
+      message: smtpConfigured
+        ? 'Account created and Gmail verified successfully'
+        : 'Account created successfully',
       user: result.user,
       token
     });

@@ -24,7 +24,7 @@ export const AuthModal = () => {
   const [providers, setProviders] = useState({
     googleEnabled: Boolean(ENV_GOOGLE_CLIENT_ID),
     googleClientId: ENV_GOOGLE_CLIENT_ID,
-    otpEnabled: true
+    otpEnabled: false
   });
 
   const googleButtonRef = useRef(null);
@@ -221,8 +221,13 @@ export const AuthModal = () => {
     const cleanEmail = email.trim().toLowerCase();
     if (!validateEmailField(cleanEmail)) return;
 
+    const usesOtpFlow =
+      (mode === 'signup' && providers.otpEnabled) ||
+      (mode === 'forgot' && providers.otpEnabled) ||
+      (mode === 'login' && loginMethod === 'otp' && providers.otpEnabled);
+
     // Step 1 for OTP flows: send OTP first
-    if ((mode === 'signup' || mode === 'forgot' || (mode === 'login' && loginMethod === 'otp')) && !otpSent) {
+    if (usesOtpFlow && !otpSent) {
       const purpose = mode === 'signup' ? 'register' : mode === 'forgot' ? 'reset' : 'login';
       await handleSendOtp(purpose);
       return;
@@ -257,6 +262,14 @@ export const AuthModal = () => {
           setErrorMsg(data.message || 'Invalid OTP code.');
         }
       } else if (mode === 'signup') {
+        if (!name.trim()) {
+          setErrorMsg('Please enter your full name.');
+          return;
+        }
+        if (password.length < 6) {
+          setErrorMsg('Password must be at least 6 characters long.');
+          return;
+        }
         const res = await fetch('/api/auth/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -265,17 +278,25 @@ export const AuthModal = () => {
             email: cleanEmail,
             password,
             phone: phone.trim(),
-            otp: otpCode.trim()
+            ...(providers.otpEnabled ? { otp: otpCode.trim() } : {})
           })
         });
         const data = await res.json();
         if (res.ok && data.success) {
           login(data.user, data.token);
           showToast('Account Created', `Welcome to Tiwari Jewellers, ${data.user.name}`, 'gold');
+        } else if (data.requiresOtp) {
+          setProviders(prev => ({ ...prev, otpEnabled: true }));
+          await handleSendOtp('register');
         } else {
-          setErrorMsg(data.message || 'Registration failed. Please check your OTP and inputs.');
+          setErrorMsg(data.message || 'Registration failed. Please check your inputs.');
         }
       } else if (mode === 'forgot') {
+        if (!providers.otpEnabled) {
+          showToast('Password Reset', `Please contact support at tiwarijewellersdholpur@gmail.com to reset access for ${cleanEmail}.`, 'info');
+          switchMode('login');
+          return;
+        }
         const res = await fetch('/api/auth/reset-password', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -366,31 +387,25 @@ export const AuthModal = () => {
             </div>
           )}
 
-          {/* Sign in with Google (OAuth 2.0) */}
-          {mode !== 'forgot' && (
+          {/* Sign in with Google (OAuth 2.0) — shown only when Google Client ID is configured */}
+          {mode !== 'forgot' && providers.googleEnabled && providers.googleClientId && (
             <div className="mb-5">
-              {providers.googleEnabled && providers.googleClientId ? (
-                <div className="flex flex-col items-center">
-                  <div ref={googleButtonRef} className="w-full flex justify-center" />
-                </div>
-              ) : (
-                <div className="p-2.5 rounded-xl bg-ivory border border-ivory-300 text-[11px] text-charcoal-500 text-center">
-                  Google Sign-In requires <code className="font-mono text-burgundy">GOOGLE_CLIENT_ID</code> in <code className="font-mono">server/.env</code>.
-                </div>
-              )}
+              <div className="flex flex-col items-center">
+                <div ref={googleButtonRef} className="w-full flex justify-center" />
+              </div>
 
               <div className="relative flex items-center justify-center my-4">
                 <span className="border-t border-ivory-300 w-full"></span>
                 <span className="bg-white px-3 text-[10px] uppercase tracking-wider font-semibold text-charcoal-400 whitespace-nowrap">
-                  Or verify with Gmail
+                  Or continue with Gmail
                 </span>
                 <span className="border-t border-ivory-300 w-full"></span>
               </div>
             </div>
           )}
 
-          {/* Login Method Selector (Password vs Gmail OTP) */}
-          {mode === 'login' && (
+          {/* Login Method Selector (Password vs Gmail OTP when SMTP is active) */}
+          {mode === 'login' && providers.otpEnabled && (
             <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-ivory mb-4 border border-ivory-200">
               <button
                 type="button"
@@ -590,9 +605,19 @@ export const AuthModal = () => {
               ) : mode === 'login' && loginMethod === 'otp' ? (
                 <>{otpSent ? 'Verify OTP & Sign In' : 'Send Login OTP to Gmail'} <ArrowRight className="w-4 h-4" /></>
               ) : mode === 'signup' ? (
-                <>{otpSent ? 'Verify Gmail & Create Account' : 'Send Verification OTP'} <ArrowRight className="w-4 h-4" /></>
+                <>
+                  {providers.otpEnabled
+                    ? (otpSent ? 'Verify Gmail & Create Account' : 'Send Verification OTP')
+                    : 'Create Patron Account'}{' '}
+                  <ArrowRight className="w-4 h-4" />
+                </>
               ) : (
-                <>{otpSent ? 'Verify OTP & Reset Password' : 'Send Reset OTP'} <ArrowRight className="w-4 h-4" /></>
+                <>
+                  {providers.otpEnabled
+                    ? (otpSent ? 'Verify OTP & Reset Password' : 'Send Reset OTP')
+                    : 'Request Password Reset'}{' '}
+                  <ArrowRight className="w-4 h-4" />
+                </>
               )}
             </button>
           </form>
