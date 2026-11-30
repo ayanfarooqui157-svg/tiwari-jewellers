@@ -34,12 +34,13 @@ export const CheckoutPage = () => {
   const [phone, setPhone] = useState(user?.phone || '');
   const [street, setStreet] = useState(defaultAddr?.street || '');
   const [city, setCity] = useState(defaultAddr?.city || '');
-  const [state, setState] = useState(defaultAddr?.state || 'Maharashtra');
+  const [state, setState] = useState(defaultAddr?.state || 'Rajasthan');
   const [pincode, setPincode] = useState(defaultAddr?.pincode || '');
 
   // Loading & Flow State
   const [isProcessing, setIsProcessing] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState(null);
+  const [whatsappInfo, setWhatsappInfo] = useState(null);
 
   useEffect(() => {
     if (user) {
@@ -144,6 +145,7 @@ export const CheckoutPage = () => {
       }
       if (data.success) {
         setConfirmedOrder(data.data);
+        setWhatsappInfo(data.whatsappNotification || null);
         clearCart();
         showToast('Order Confirmed', `Royal Order ${data.data.id} placed with Cash on Delivery!`, 'gold');
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -278,6 +280,18 @@ export const CheckoutPage = () => {
                 <Printer className="w-4 h-4" />
                 <span>Print Official Invoice</span>
               </button>
+
+              {whatsappInfo?.waMeUrl && (
+                <a
+                  href={whatsappInfo.waMeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 py-3 px-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                >
+                  <span>{whatsappInfo.sent ? 'Resend on WhatsApp' : 'Send Order on WhatsApp'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </a>
+              )}
 
               <button
                 onClick={() => navigateTo('profile')}

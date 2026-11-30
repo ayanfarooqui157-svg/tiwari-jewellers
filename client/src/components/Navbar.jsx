@@ -141,7 +141,7 @@ export const Navbar = () => {
               }}
               className="hover:text-gold transition-colors"
             >
-              Concierge: +91 98765 43210
+              Concierge: +91 93141 62588 • +91 93525 75398
             </button>
             {user?.role === 'admin' && (
               <span className="bg-gold text-burgundy-900 font-bold px-1.5 py-0.5 rounded text-[10px] uppercase tracking-wider">

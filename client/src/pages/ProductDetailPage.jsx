@@ -30,7 +30,7 @@ export const ProductDetailPage = () => {
   const [justAdded, setJustAdded] = useState(false);
 
   // Pincode checker state
-  const [pincode, setPincode] = useState('110001');
+  const [pincode, setPincode] = useState('328001');
   const [pincodeResult, setPincodeResult] = useState(null);
   const [pincodeLoading, setPincodeLoading] = useState(false);
   const [pincodeError, setPincodeError] = useState('');

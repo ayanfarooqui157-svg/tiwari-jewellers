@@ -44,8 +44,8 @@ export const UserProfilePage = () => {
   const [isAddingAddress, setIsAddingAddress] = useState(false);
   const [newStreet, setNewStreet] = useState('');
   const [newCity, setNewCity] = useState('');
-  const [newState, setNewState] = useState('Maharashtra');
-  const [newPincode, setNewPincode] = useState('400001');
+  const [newState, setNewState] = useState('Rajasthan');
+  const [newPincode, setNewPincode] = useState('328001');
 
   // Fetch user profile and orders
   useEffect(() => {
@@ -455,7 +455,7 @@ export const UserProfilePage = () => {
                       required
                       value={newStreet}
                       onChange={(e) => setNewStreet(e.target.value)}
-                      placeholder="e.g. 104, Regency Tower, Colaba"
+                      placeholder="e.g. Halwai Khana Rd, Hardev Nagar"
                       className="w-full px-3 py-2 text-xs border border-ivory-300 rounded-xl outline-none focus:border-burgundy"
                     />
                   </div>
@@ -466,7 +466,7 @@ export const UserProfilePage = () => {
                       required
                       value={newCity}
                       onChange={(e) => setNewCity(e.target.value)}
-                      placeholder="Mumbai"
+                      placeholder="Dholpur"
                       className="w-full px-3 py-2 text-xs border border-ivory-300 rounded-xl outline-none focus:border-burgundy"
                     />
                   </div>
@@ -477,7 +477,7 @@ export const UserProfilePage = () => {
                       required
                       value={newState}
                       onChange={(e) => setNewState(e.target.value)}
-                      placeholder="Maharashtra"
+                      placeholder="Rajasthan"
                       className="w-full px-3 py-2 text-xs border border-ivory-300 rounded-xl outline-none focus:border-burgundy"
                     />
                   </div>
@@ -489,7 +489,7 @@ export const UserProfilePage = () => {
                       required
                       value={newPincode}
                       onChange={(e) => setNewPincode(e.target.value)}
-                      placeholder="400001"
+                      placeholder="328001"
                       className="w-full px-3 py-2 text-xs border border-ivory-300 rounded-xl outline-none focus:border-burgundy font-mono"
                     />
                   </div>

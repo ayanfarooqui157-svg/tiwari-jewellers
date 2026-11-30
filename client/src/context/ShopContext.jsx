@@ -86,6 +86,31 @@ export const ShopProvider = ({ children }) => {
     }
   }, [user]);
 
+  useEffect(() => {
+    if (!token && !user?.email) return;
+    let active = true;
+    const headers = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const url = user?.email
+      ? `/api/auth/me?email=${encodeURIComponent(user.email)}`
+      : '/api/auth/me';
+
+    fetch(url, { headers })
+      .then(res => res.json())
+      .then(json => {
+        if (active && json?.success && json.user) {
+          setUser(prev => (JSON.stringify(prev) === JSON.stringify(json.user) ? prev : json.user));
+        }
+      })
+      .catch(err => {
+        console.error('Error syncing user profile:', err);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [token, user?.email]);
+
   const requestProducts = async (params = {}) => {
     const queryParams = new URLSearchParams(params).toString();
     const response = await fetch(`/api/products?${queryParams}`);

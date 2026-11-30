@@ -2,6 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { dataStore } from '../data/store.js';
 import { requireAdmin } from '../middleware/auth.js';
@@ -28,7 +29,42 @@ function buildUploadFilename(file) {
   const ext = rawExt || MIME_TO_EXT[file.mimetype] || '.png';
   const base = path.basename(file.originalname || 'image', rawExt);
   const cleanName = base.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 20) || 'image';
-  return `tj-${Date.now()}-${cleanName}${ext}`;
+  const suffix = crypto.randomBytes(3).toString('hex');
+  return `tj-${Date.now()}-${suffix}-${cleanName}${ext}`;
+}
+
+async function persistUploadedFile(file) {
+  const filename = buildUploadFilename(file);
+  let savedLocally = false;
+  let savedInMongo = false;
+
+  try {
+    await fs.promises.mkdir(uploadDir, { recursive: true });
+    await fs.promises.writeFile(path.join(uploadDir, filename), file.buffer);
+    savedLocally = true;
+  } catch (diskErr) {
+    console.warn('⚠️ Failed to write upload to local disk:', diskErr.message);
+  }
+
+  try {
+    savedInMongo = await dataStore.saveUpload({
+      filename,
+      contentType: file.mimetype,
+      data: file.buffer,
+      size: file.size
+    });
+  } catch (mongoErr) {
+    console.warn('⚠️ Failed to persist upload to MongoDB:', mongoErr.message);
+  }
+
+  if (!savedLocally && !savedInMongo) {
+    throw new Error('Failed to store uploaded image');
+  }
+
+  return {
+    url: `/uploads/${filename}`,
+    filename
+  };
 }
 
 const upload = multer({
@@ -50,46 +86,39 @@ const router = Router();
 // Apply requireAdmin guard to all administrative routes
 router.use(requireAdmin);
 
-// POST /api/admin/upload - upload product photograph
+// POST /api/admin/upload - upload single product photograph
 router.post('/upload', upload.single('image'), async (req, res, next) => {
   try {
     if (!req.file || !req.file.buffer) {
       return res.status(400).json({ success: false, message: 'No image file uploaded' });
     }
 
-    const filename = buildUploadFilename(req.file);
-    let savedLocally = false;
-    let savedInMongo = false;
-
-    try {
-      await fs.promises.mkdir(uploadDir, { recursive: true });
-      await fs.promises.writeFile(path.join(uploadDir, filename), req.file.buffer);
-      savedLocally = true;
-    } catch (diskErr) {
-      console.warn('⚠️ Failed to write upload to local disk:', diskErr.message);
-    }
-
-    try {
-      savedInMongo = await dataStore.saveUpload({
-        filename,
-        contentType: req.file.mimetype,
-        data: req.file.buffer,
-        size: req.file.size
-      });
-    } catch (mongoErr) {
-      console.warn('⚠️ Failed to persist upload to MongoDB:', mongoErr.message);
-    }
-
-    if (!savedLocally && !savedInMongo) {
-      return res.status(500).json({ success: false, message: 'Failed to store uploaded image' });
-    }
-
-    const fileUrl = `/uploads/${filename}`;
+    const stored = await persistUploadedFile(req.file);
     res.json({
       success: true,
       message: 'Photograph uploaded successfully to boutique storage',
-      url: fileUrl,
-      filename
+      url: stored.url,
+      filename: stored.filename
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// POST /api/admin/upload-multiple - upload multiple product photographs
+router.post('/upload-multiple', upload.array('images', 10), async (req, res, next) => {
+  try {
+    const files = Array.isArray(req.files) ? req.files.filter(f => f && f.buffer) : [];
+    if (files.length === 0) {
+      return res.status(400).json({ success: false, message: 'No image files uploaded' });
+    }
+
+    const storedFiles = await Promise.all(files.map(persistUploadedFile));
+    res.json({
+      success: true,
+      message: `${storedFiles.length} photograph(s) uploaded successfully to boutique storage`,
+      urls: storedFiles.map(f => f.url),
+      files: storedFiles
     });
   } catch (error) {
     next(error);

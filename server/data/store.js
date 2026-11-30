@@ -172,9 +172,9 @@ class DataStore {
   }
 
   getDefaultUsers() {
-    const adminEmail = (config.admin?.email || "admin@tiwarijewellers.com").toLowerCase().trim();
+    const adminEmail = (config.admin?.email || "tiwarijewellersdholpur@gmail.com").toLowerCase().trim();
     const adminPassword = config.admin?.password || "RoyalTiwari@Admin2026";
-    const adminName = config.admin?.name || "Vikram Tiwari (Director)";
+    const adminName = config.admin?.name || "Ashish Tiwari (Director)";
     return [
       {
         id: "usr-admin",
@@ -182,7 +182,7 @@ class DataStore {
         email: adminEmail,
         passwordHash: bcrypt.hashSync(adminPassword, 10),
         role: "admin",
-        phone: "+91 99887 76655",
+        phone: "+91 93141 62588",
         addresses: [],
         wishlist: [],
         createdAt: "2026-09-01T10:00:00Z"
@@ -191,9 +191,9 @@ class DataStore {
   }
 
   ensureAdminUser() {
-    const adminEmail = (config.admin?.email || 'admin@tiwarijewellers.com').toLowerCase().trim();
+    const adminEmail = (config.admin?.email || 'tiwarijewellersdholpur@gmail.com').toLowerCase().trim();
     const adminPassword = config.admin?.password || 'RoyalTiwari@Admin2026';
-    const adminName = config.admin?.name || 'Vikram Tiwari (Director)';
+    const adminName = config.admin?.name || 'Ashish Tiwari (Director)';
 
     // Remove any demo customer Priya Sharma from users list and MongoDB
     this.users = (this.users || []).filter(u => u.email !== 'priya@example.com' && u.id !== 'usr-01');
@@ -212,7 +212,7 @@ class DataStore {
         email: adminEmail,
         passwordHash: bcrypt.hashSync(adminPassword, 10),
         role: "admin",
-        phone: "+91 99887 76655",
+        phone: "+91 93141 62588",
         addresses: [],
         wishlist: [],
         createdAt: new Date().toISOString()
@@ -222,6 +222,9 @@ class DataStore {
       admin.name = adminName;
       admin.email = adminEmail;
       admin.role = 'admin';
+      if (!admin.phone || admin.phone === '+91 99887 76655') {
+        admin.phone = '+91 93141 62588';
+      }
       if (adminPassword) {
         admin.passwordHash = bcrypt.hashSync(adminPassword, 10);
       }
@@ -737,7 +740,7 @@ class DataStore {
     return this.users.find(u => u.id === id);
   }
 
-  registerUser({ name, email, password, phone }) {
+  registerUser({ name, email, password, phone, emailVerified = false }) {
     const cleanEmail = email.toLowerCase().trim();
     if (this.findUserByEmail(cleanEmail)) {
       return { success: false, message: "An account with this email already exists." };
@@ -753,6 +756,8 @@ class DataStore {
       passwordHash,
       role: "customer",
       phone: phone || "",
+      emailVerified: Boolean(emailVerified),
+      authProvider: 'password',
       addresses: [],
       wishlist: [],
       createdAt: new Date().toISOString()
@@ -764,11 +769,67 @@ class DataStore {
     return { success: true, user: this.sanitizeUser(newUser) };
   }
 
+  loginOrRegisterGoogleUser({ name, email, googleSub = '', picture = '' }) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    let user = this.findUserByEmail(cleanEmail);
+
+    if (user) {
+      user.emailVerified = true;
+      user.googleVerified = true;
+      if (googleSub) user.googleSub = googleSub;
+      if (picture && !user.picture) user.picture = picture;
+      if (name && !user.name) user.name = name;
+      this.saveToFile();
+      this.persistToMongo('users', user);
+      return { success: true, user: this.sanitizeUser(user), isNewUser: false };
+    }
+
+    const newUser = {
+      id: `usr-${Date.now()}`,
+      name: name || cleanEmail.split('@')[0],
+      email: cleanEmail,
+      passwordHash: null,
+      role: 'customer',
+      phone: '',
+      emailVerified: true,
+      googleVerified: true,
+      googleSub,
+      picture,
+      authProvider: 'google',
+      addresses: [],
+      wishlist: [],
+      createdAt: new Date().toISOString()
+    };
+
+    this.users.push(newUser);
+    this.saveToFile();
+    this.persistToMongo('users', newUser);
+    return { success: true, user: this.sanitizeUser(newUser), isNewUser: true };
+  }
+
+  updateUserPassword(email, newPassword) {
+    const user = this.findUserByEmail(email);
+    if (!user) return null;
+    user.passwordHash = bcrypt.hashSync(newPassword, 10);
+    delete user.password;
+    user.emailVerified = true;
+    this.saveToFile();
+    this.persistToMongo('users', user);
+    return this.sanitizeUser(user);
+  }
+
   loginUser(email, password) {
     const cleanEmail = (email || '').trim().toLowerCase();
     const user = this.findUserByEmail(cleanEmail);
     if (!user) {
       return { success: false, message: "Invalid email or password." };
+    }
+
+    if (!user.passwordHash && !user.password) {
+      return {
+        success: false,
+        message: 'This account uses Google Sign-In or Gmail OTP. Please sign in with Google or request a Gmail OTP.'
+      };
     }
 
     // Support both bcrypt passwordHash and legacy plain password

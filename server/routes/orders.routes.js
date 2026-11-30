@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { dataStore } from '../data/store.js';
 import { authenticate } from '../middleware/auth.js';
+import { notifyOrderOnWhatsApp } from '../services/whatsapp.js';
 
 const router = Router();
 
@@ -56,7 +57,7 @@ router.get('/:id', (req, res, next) => {
 });
 
 // POST /api/orders - place order (Authenticated patrons only)
-router.post('/', authenticate, (req, res, next) => {
+router.post('/', authenticate, async (req, res, next) => {
   try {
     const { customer, shippingAddress, items, pricing, paymentMethod, paymentStatus, paymentId, includeGiftBox } = req.body;
     if (!customer || !shippingAddress || !items || !Array.isArray(items) || items.length === 0 || !pricing) {
@@ -78,13 +79,17 @@ router.post('/', authenticate, (req, res, next) => {
       paymentMethod,
       paymentStatus,
       paymentId,
-      includeGiftBox
+      includeGiftBox: Boolean(includeGiftBox),
+      giftPackaging: Boolean(includeGiftBox)
     });
+
+    const whatsappNotification = await notifyOrderOnWhatsApp(newOrder);
 
     res.status(201).json({
       success: true,
       message: 'Royal order recorded and dispatched for hallmarking assay',
-      data: newOrder
+      data: newOrder,
+      whatsappNotification
     });
   } catch (error) {
     next(error);

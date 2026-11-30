@@ -86,6 +86,21 @@ export function getProductPrimaryImage(product, fallback = DEFAULT_PRODUCT_IMAGE
   return getProductImages(product, fallback)[0];
 }
 
+const GMAIL_REGEX = /^[a-z0-9](?:[a-z0-9.]*[a-z0-9])?(?:\+[a-z0-9._-]+)?@gmail\.com$/i;
+
+/**
+ * Checks whether an email is a syntactically valid Gmail address.
+ * @param {string} email
+ * @returns {boolean}
+ */
+export function isValidGmail(email = '') {
+  const clean = String(email).trim().toLowerCase();
+  if (!clean || clean.length > 100) return false;
+  const [localPart] = clean.split('@');
+  if (!localPart || localPart.split('+')[0].includes('..')) return false;
+  return GMAIL_REGEX.test(clean);
+}
+
 /**
  * Enhanced fetch helper that automatically prepends API_BASE_URL when defined.
  * @param {string|Request} input

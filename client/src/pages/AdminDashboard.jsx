@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   BarChart3, Package, ShoppingCart, AlertTriangle,
   Plus, Edit, Trash2, X, Eye,
-  ArrowUpRight, ShieldCheck, Search, MessageSquare, Upload, Lock
+  ArrowUpRight, ArrowLeft, ArrowRight, ShieldCheck, Search, MessageSquare, Upload, Lock
 } from 'lucide-react';
 import { useShop } from '../context/useShop';
 import { getImageUrl, getProductPrimaryImage } from '../utils/api';
@@ -38,39 +38,53 @@ export const AdminDashboard = () => {
   const [formOriginalPrice, setFormOriginalPrice] = useState('');
   const [formDiscount, setFormDiscount] = useState('15');
   const [formStock, setFormStock] = useState('10');
-  const [formImageUrl, setFormImageUrl] = useState('');
+  const [formImages, setFormImages] = useState([]);
+  const [formImageInput, setFormImageInput] = useState('');
   const [formBadge, setFormBadge] = useState('New Arrival');
   const [formDescription, setFormDescription] = useState('');
   const [formGrossWeight, setFormGrossWeight] = useState('3.5 g');
   const [formDiamondWeight, setFormDiamondWeight] = useState('0.50 ct');
   const [uploadingImage, setUploadingImage] = useState(false);
-  const [previewErrorUrl, setPreviewErrorUrl] = useState('');
+  const [failedPreviewUrls, setFailedPreviewUrls] = useState({});
 
-  // File upload handler for product photographs
+  const appendImageUrls = (urls) => {
+    const clean = urls
+      .map(url => (typeof url === 'string' ? url.trim() : ''))
+      .filter(Boolean);
+    if (clean.length === 0) return;
+    setFormImages(prev => [...new Set([...prev, ...clean])]);
+  };
+
+  // Multi-file upload handler for product photographs
   const handleFileUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const selectedFiles = Array.from(e.target.files || []);
+    if (selectedFiles.length === 0) return;
 
     const formData = new FormData();
-    formData.append('image', file);
+    selectedFiles.forEach((file) => {
+      formData.append('images', file);
+    });
 
     try {
       setUploadingImage(true);
       const headers = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const res = await fetch('/api/admin/upload', {
+      const res = await fetch('/api/admin/upload-multiple', {
         method: 'POST',
         headers,
         body: formData
       });
       const data = await res.json();
-      if (res.ok && data.success && data.url) {
-        setPreviewErrorUrl('');
-        setFormImageUrl(data.url);
-        showToast('Image Uploaded', 'Product photograph uploaded to vault storage.', 'gold');
+      if (res.ok && data.success && Array.isArray(data.urls) && data.urls.length > 0) {
+        appendImageUrls(data.urls);
+        showToast(
+          'Images Uploaded',
+          `${data.urls.length} product photograph${data.urls.length > 1 ? 's' : ''} uploaded to vault storage.`,
+          'gold'
+        );
       } else {
-        showToast('Upload Failed', data.message || 'Could not upload image', 'error');
+        showToast('Upload Failed', data.message || 'Could not upload images', 'error');
       }
     } catch (err) {
       showToast('Error', err.message || 'Image upload failed', 'error');
@@ -78,6 +92,33 @@ export const AdminDashboard = () => {
       setUploadingImage(false);
       e.target.value = '';
     }
+  };
+
+  const handleAddImageUrl = () => {
+    const trimmed = formImageInput.trim();
+    if (!trimmed) return;
+    appendImageUrls([trimmed]);
+    setFormImageInput('');
+  };
+
+  const handleRemoveImage = (targetUrl) => {
+    setFormImages(prev => prev.filter(url => url !== targetUrl));
+    setFailedPreviewUrls(prev => {
+      if (!prev[targetUrl]) return prev;
+      const next = { ...prev };
+      delete next[targetUrl];
+      return next;
+    });
+  };
+
+  const handleMoveImage = (index, direction) => {
+    const targetIdx = index + direction;
+    setFormImages(prev => {
+      if (targetIdx < 0 || targetIdx >= prev.length) return prev;
+      const next = [...prev];
+      [next[index], next[targetIdx]] = [next[targetIdx], next[index]];
+      return next;
+    });
   };
 
   // Product search filter
@@ -167,7 +208,7 @@ export const AdminDashboard = () => {
   // Open Add Product Modal
   const handleOpenAddModal = () => {
     setEditingProduct(null);
-    setPreviewErrorUrl('');
+    setFailedPreviewUrls({});
     setFormName('');
     setFormCategory('Rings');
     setFormMetal('18K Yellow Gold');
@@ -177,7 +218,8 @@ export const AdminDashboard = () => {
     setFormOriginalPrice('52000');
     setFormDiscount('13');
     setFormStock('12');
-    setFormImageUrl('https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=800&q=80');
+    setFormImages([]);
+    setFormImageInput('');
     setFormBadge('New Arrival');
     setFormDescription('Artisanal fine jewelry created with 100% BIS hallmarked gold and certified conflict-free diamonds.');
     setFormGrossWeight('3.80 g');
@@ -188,7 +230,7 @@ export const AdminDashboard = () => {
   // Open Edit Product Modal
   const handleOpenEditModal = (prod) => {
     setEditingProduct(prod);
-    setPreviewErrorUrl('');
+    setFailedPreviewUrls({});
     setFormName(prod.name || '');
     setFormCategory(prod.category || 'Rings');
     setFormMetal(prod.metal || '18K Yellow Gold');
@@ -198,7 +240,11 @@ export const AdminDashboard = () => {
     setFormOriginalPrice(String(prod.originalPrice || prod.price || ''));
     setFormDiscount(String(prod.discount || 0));
     setFormStock(String(prod.stockQuantity || 10));
-    setFormImageUrl((prod.images && prod.images[0]) || prod.image || '');
+    const existingImages = Array.isArray(prod.images) && prod.images.length > 0
+      ? prod.images.filter(img => typeof img === 'string' && img.trim())
+      : (prod.image ? [prod.image] : []);
+    setFormImages(existingImages);
+    setFormImageInput('');
     setFormBadge(prod.badge || 'New Arrival');
     setFormDescription(prod.description || '');
     setFormGrossWeight(prod.specifications?.grossWeight || '3.5 g');
@@ -211,7 +257,8 @@ export const AdminDashboard = () => {
     e.preventDefault();
     if (!formName || !formPrice || uploadingImage) return;
 
-    const trimmedImage = formImageUrl.trim();
+    const pendingUrl = formImageInput.trim();
+    const finalImages = [...new Set([...formImages, ...(pendingUrl ? [pendingUrl] : [])])];
     const payload = {
       name: formName,
       category: formCategory,
@@ -223,7 +270,7 @@ export const AdminDashboard = () => {
       discount: Number(formDiscount),
       stockQuantity: Number(formStock),
       inStock: Number(formStock) > 0,
-      images: trimmedImage ? [trimmedImage] : [],
+      images: finalImages,
       badge: formBadge,
       description: formDescription,
       grossWeight: formGrossWeight,
@@ -330,7 +377,7 @@ export const AdminDashboard = () => {
               TIWARI JWELLERS – Administration Suite
             </h1>
             <p className="text-xs text-ivory/80 font-sans mt-1">
-              Active Executive: <b>{user?.name || 'Administrator'}</b> • Zaveri Bazaar Flagship & Pan-India Registry
+              Active Executive: <b>{user?.name || 'Administrator'}</b> • Dholpur Flagship (328001) & Pan-India Registry
             </p>
           </div>
 
@@ -545,7 +592,14 @@ export const AdminDashboard = () => {
                           <img src={thumb} alt={prod.name} className="w-12 h-12 object-cover rounded-xl border border-ivory-200 shrink-0" />
                           <div>
                             <p className="font-serif font-bold text-charcoal">{prod.name}</p>
-                            <p className="font-mono text-[10px] text-charcoal-400">{prod.sku || 'TJ-ROYAL'}</p>
+                            <p className="font-mono text-[10px] text-charcoal-400">
+                              {prod.sku || 'TJ-ROYAL'}
+                              {Array.isArray(prod.images) && prod.images.length > 1 && (
+                                <span className="ml-1.5 font-sans text-gold-800 font-semibold">
+                                  • {prod.images.length} photos
+                                </span>
+                              )}
+                            </p>
                           </div>
                         </td>
                         <td className="py-3 px-2 font-medium text-charcoal">{prod.category}</td>
@@ -873,25 +927,30 @@ export const AdminDashboard = () => {
                   </select>
                 </div>
 
-                <div className="sm:col-span-2 space-y-2">
+                <div className="sm:col-span-2 space-y-3">
                   <div className="flex items-center justify-between">
-                    <label className="block text-[11px] font-bold text-charcoal uppercase">Product Photograph</label>
-                    <span className="text-[10px] text-charcoal-400">Upload from device or enter URL</span>
+                    <label className="block text-[11px] font-bold text-charcoal uppercase">
+                      Product Photographs ({formImages.length})
+                    </label>
+                    <span className="text-[10px] text-charcoal-400">
+                      Select multiple files or add URLs (#1 Cover, #2 Hover)
+                    </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-                    {/* Device Upload Input */}
+                    {/* Multi-file Device Upload Input */}
                     <div>
                       <label className={`flex items-center justify-center gap-2 p-3 border-2 border-dashed rounded-xl cursor-pointer transition-colors ${
                         uploadingImage ? 'border-gold bg-gold/5 opacity-70' : 'border-ivory-300 hover:border-burgundy hover:bg-ivory'
                       }`}>
                         <Upload className="w-4 h-4 text-burgundy" />
                         <span className="text-xs font-semibold text-charcoal">
-                          {uploadingImage ? 'Uploading...' : 'Choose File from PC'}
+                          {uploadingImage ? 'Uploading photos...' : 'Choose Photos from PC (Multiple)'}
                         </span>
                         <input
                           type="file"
                           accept="image/*"
+                          multiple
                           disabled={uploadingImage}
                           onChange={handleFileUpload}
                           className="hidden"
@@ -899,59 +958,106 @@ export const AdminDashboard = () => {
                       </label>
                     </div>
 
-                    {/* Direct Image URL input */}
-                    <div>
+                    {/* Direct Image URL input + Add button */}
+                    <div className="flex gap-2">
                       <input
                         type="text"
-                        value={formImageUrl}
-                        onChange={(e) => {
-                          setPreviewErrorUrl('');
-                          setFormImageUrl(e.target.value);
+                        value={formImageInput}
+                        onChange={(e) => setFormImageInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddImageUrl();
+                          }
                         }}
-                        placeholder="Or paste image URL..."
-                        className="w-full px-3 py-2.5 text-xs border border-ivory-300 rounded-xl outline-none focus:border-burgundy"
+                        placeholder="Paste image URL & click Add..."
+                        className="flex-1 min-w-0 px-3 py-2.5 text-xs border border-ivory-300 rounded-xl outline-none focus:border-burgundy"
                       />
+                      <button
+                        type="button"
+                        onClick={handleAddImageUrl}
+                        disabled={!formImageInput.trim()}
+                        className="px-3 py-2 bg-ivory-200 hover:bg-burgundy hover:text-white disabled:opacity-50 text-charcoal rounded-xl text-xs font-bold transition-colors shrink-0"
+                      >
+                        Add
+                      </button>
                     </div>
                   </div>
 
-                  {/* Image Preview */}
-                  {formImageUrl && (() => {
-                    const previewSrc = getImageUrl(formImageUrl, '');
-                    const hasPreviewError = previewErrorUrl === formImageUrl;
-                    return (
-                      <div className="flex items-center gap-3 p-2 bg-ivory rounded-xl border border-ivory-200">
-                        {!hasPreviewError && previewSrc ? (
-                          <img 
-                            key={previewSrc}
-                            src={previewSrc} 
-                            alt="Preview" 
-                            className="w-12 h-12 object-cover rounded-lg border border-ivory-300 shrink-0"
-                            onError={() => setPreviewErrorUrl(formImageUrl)}
-                          />
-                        ) : (
-                          <div className="w-12 h-12 rounded-lg border border-red-200 bg-red-50 flex items-center justify-center text-[10px] font-bold text-red-600 shrink-0">
-                            Error
+                  {/* Multi-Image Gallery Preview & Reorder Grid */}
+                  {formImages.length > 0 ? (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 bg-ivory rounded-2xl border border-ivory-200">
+                      {formImages.map((imgUrl, idx) => {
+                        const previewSrc = getImageUrl(imgUrl, '');
+                        const hasPreviewError = Boolean(failedPreviewUrls[imgUrl]);
+                        return (
+                          <div key={`${imgUrl}-${idx}`} className="bg-white rounded-xl p-2 border border-ivory-300 flex flex-col gap-2">
+                            <div className="relative aspect-square rounded-lg overflow-hidden bg-ivory-100 border border-ivory-200">
+                              {!hasPreviewError && previewSrc ? (
+                                <img
+                                  src={previewSrc}
+                                  alt={`Product preview ${idx + 1}`}
+                                  className="w-full h-full object-cover"
+                                  onError={() => setFailedPreviewUrls(prev => ({ ...prev, [imgUrl]: true }))}
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center bg-red-50 text-[10px] font-bold text-red-600 p-2 text-center">
+                                  Could not load preview
+                                </div>
+                              )}
+                              <span className={`absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider shadow-sm ${
+                                idx === 0
+                                  ? 'bg-burgundy text-gold-100'
+                                  : idx === 1
+                                  ? 'bg-gold text-burgundy-950'
+                                  : 'bg-white/90 text-charcoal'
+                              }`}>
+                                {idx === 0 ? 'Cover' : idx === 1 ? 'Hover' : `#${idx + 1}`}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-1">
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleMoveImage(idx, -1)}
+                                  disabled={idx === 0}
+                                  className="p-1 rounded border border-ivory-300 text-charcoal-600 hover:bg-ivory disabled:opacity-30"
+                                  title="Move left"
+                                  aria-label={`Move image ${idx + 1} left`}
+                                >
+                                  <ArrowLeft className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleMoveImage(idx, 1)}
+                                  disabled={idx === formImages.length - 1}
+                                  className="p-1 rounded border border-ivory-300 text-charcoal-600 hover:bg-ivory disabled:opacity-30"
+                                  title="Move right"
+                                  aria-label={`Move image ${idx + 1} right`}
+                                >
+                                  <ArrowRight className="w-3 h-3" />
+                                </button>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveImage(imgUrl)}
+                                className="p-1 rounded text-red-600 hover:bg-red-50"
+                                title="Remove photo"
+                                aria-label={`Remove image ${idx + 1}`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </div>
-                        )}
-                        <div className="flex-1 min-w-0 text-xs">
-                          <p className="font-semibold text-charcoal truncate">{formImageUrl}</p>
-                          <p className={`text-[10px] font-medium ${hasPreviewError ? 'text-red-600' : 'text-emerald-800'}`}>
-                            {hasPreviewError ? 'Could not load preview from image source' : 'Ready for publication'}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPreviewErrorUrl('');
-                            setFormImageUrl('');
-                          }}
-                          className="text-xs text-red-600 hover:underline px-2 py-1"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    );
-                  })()}
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-charcoal-400 italic">
+                      No photos added yet — upload one or multiple photographs (or a default showcase image will be used).
+                    </p>
+                  )}
                 </div>
 
                 <div className="sm:col-span-2">

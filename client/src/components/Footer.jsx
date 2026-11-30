@@ -156,20 +156,32 @@ export const Footer = () => {
           {/* Boutiques & Direct Line */}
           <div className="col-span-2 md:col-span-1 lg:col-span-1">
             <h3 className="text-xs font-serif font-bold text-white tracking-widest uppercase mb-4 text-gold">
-              Flagship Boutiques
+              Flagship Showroom
             </h3>
             <div className="space-y-3.5 text-xs text-ivory/70">
               <div className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-                <span>Zaveri Bazaar, Mumbai • South Extension, New Delhi</span>
+                <span>Halwai Khana Rd, Hardev Nagar (near Nihal Ganj Road), Dholpur, Rajasthan 328001</span>
               </div>
-              <div className="flex items-center gap-2.5">
-                <Phone className="w-4 h-4 text-gold shrink-0" />
-                <span className="text-white font-medium">+91 98765 43210</span>
+              <div className="flex items-start gap-2.5">
+                <Phone className="w-4 h-4 text-gold shrink-0 mt-0.5" />
+                <div className="flex flex-col space-y-1">
+                  <a href="tel:+919314162588" className="text-white font-medium hover:text-gold transition-colors">
+                    +91 93141 62588
+                  </a>
+                  <a href="tel:+919352575398" className="text-white font-medium hover:text-gold transition-colors">
+                    +91 93525 75398
+                  </a>
+                </div>
               </div>
               <div className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-gold shrink-0" />
-                <span>concierge@tiwarijewellers.com</span>
+                <a
+                  href="mailto:tiwarijewellersdholpur@gmail.com"
+                  className="hover:text-gold transition-colors break-all"
+                >
+                  tiwarijewellersdholpur@gmail.com
+                </a>
               </div>
               <div className="pt-2">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold/10 border border-gold/30 text-[10px] text-gold font-semibold uppercase tracking-wider">

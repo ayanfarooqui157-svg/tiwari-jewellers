@@ -45,7 +45,7 @@ export const ContactPage = () => {
   return (
     <div className="bg-ivory min-h-screen py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         <div className="text-center max-w-2xl mx-auto mb-14">
           <span className="text-xs uppercase font-bold tracking-widest text-gold-700">
             Dedicated Concierge Service
@@ -59,30 +59,26 @@ export const ContactPage = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-          
+
           {/* LEFT: BOUTIQUE LOCATIONS & CONTACT (5 COLS) */}
           <div className="lg:col-span-5 space-y-6">
-            
+
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-ivory-300 shadow-sm space-y-6">
               <h3 className="font-serif font-bold text-lg text-burgundy pb-3 border-b border-ivory-200">
-                Flagship Boutiques
+                Flagship Showroom
               </h3>
 
               <div className="space-y-4 text-xs font-sans">
                 <div className="flex items-start gap-3">
                   <MapPin className="w-5 h-5 text-burgundy shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="font-serif font-bold text-sm text-charcoal">Mumbai Flagship Showroom</h4>
-                    <p className="text-charcoal-500 mt-0.5">Tiwari Heritage Mansion, 12 Zaveri Bazaar Road, Kalbadevi, Mumbai 400002</p>
-                    <p className="text-[11px] text-charcoal-400 mt-1">Valet Parking & Private Vault Viewing Available</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 pt-3 border-t border-ivory-200">
-                  <MapPin className="w-5 h-5 text-gold-700 shrink-0 mt-0.5" />
-                  <div>
-                    <h4 className="font-serif font-bold text-sm text-charcoal">New Delhi Heritage Salon</h4>
-                    <p className="text-charcoal-500 mt-0.5">E-14 South Extension Part 1, Ring Road, New Delhi 110049</p>
+                    <h4 className="font-serif font-bold text-sm text-charcoal">Tiwari Jewellers – Dholpur Showroom</h4>
+                    <p className="text-charcoal-500 mt-0.5">
+                      Halwai Khana Rd, Hardev Nagar (near Nihal Ganj Road), Dholpur, Rajasthan 328001
+                    </p>
+                    <p className="text-[11px] text-charcoal-400 mt-1">
+                      Rated 4.9/5 on Google • 5.0/5 on Justdial
+                    </p>
                   </div>
                 </div>
               </div>
@@ -93,11 +89,28 @@ export const ContactPage = () => {
                 Direct Concierge Contacts
               </h3>
 
-              <div className="flex items-center gap-3">
-                <Phone className="w-5 h-5 text-burgundy shrink-0" />
+              <div className="flex items-start gap-3">
+                <Phone className="w-5 h-5 text-burgundy shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-charcoal-400 block text-[10px] uppercase font-bold">Client Support Hotline</span>
-                  <span className="font-bold text-charcoal text-sm">+91 98765 43210</span>
+                  <span className="text-charcoal-400 block text-[10px] uppercase font-bold">Client Support & WhatsApp Numbers</span>
+                  <div className="flex flex-col gap-0.5 mt-0.5">
+                    <a href="tel:+919314162588" className="font-bold text-charcoal text-sm hover:text-burgundy transition-colors">
+                      +91 93141 62588
+                    </a>
+                    <div className="flex items-center gap-2">
+                      <a href="tel:+919352575398" className="font-bold text-charcoal text-sm hover:text-burgundy transition-colors">
+                        +91 93525 75398
+                      </a>
+                      <a
+                        href="https://wa.me/919352575398"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors"
+                      >
+                        WhatsApp
+                      </a>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -105,7 +118,12 @@ export const ContactPage = () => {
                 <Mail className="w-5 h-5 text-gold-700 shrink-0" />
                 <div>
                   <span className="text-charcoal-400 block text-[10px] uppercase font-bold">Direct Email</span>
-                  <span className="font-bold text-charcoal text-sm">concierge@tiwarijewellers.com</span>
+                  <a
+                    href="mailto:tiwarijewellersdholpur@gmail.com"
+                    className="font-bold text-charcoal text-sm hover:text-burgundy transition-colors break-all"
+                  >
+                    tiwarijewellersdholpur@gmail.com
+                  </a>
                 </div>
               </div>
 
@@ -113,7 +131,7 @@ export const ContactPage = () => {
                 <Clock className="w-5 h-5 text-burgundy shrink-0" />
                 <div>
                   <span className="text-charcoal-400 block text-[10px] uppercase font-bold">Hours of Hospitality</span>
-                  <span className="text-charcoal-600">Mon – Sun: 10:30 AM to 8:30 PM IST</span>
+                  <span className="text-charcoal-600">10:00 AM – 8:00 PM IST</span>
                 </div>
               </div>
             </div>
@@ -174,7 +192,7 @@ export const ContactPage = () => {
                         required
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        placeholder="+91 98765 43210"
+                        placeholder="+91 93141 62588"
                         className="w-full px-3.5 py-2.5 text-xs border border-ivory-300 rounded-xl outline-none focus:border-burgundy"
                       />
                     </div>

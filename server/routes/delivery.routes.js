@@ -20,7 +20,8 @@ router.get('/pincode/:pincode', (req, res) => {
   let city = 'Metro Hub';
   let days = 3;
 
-  if (pinPrefix === '11') { city = 'Delhi NCR'; days = 2; }
+  if (pin.startsWith('328')) { city = 'Dholpur / Rajasthan'; days = 1; }
+  else if (pinPrefix === '11') { city = 'Delhi NCR'; days = 2; }
   else if (pinPrefix >= '40' && pinPrefix <= '44') { city = 'Mumbai / Maharashtra'; days = 2; }
   else if (pinPrefix >= '56' && pinPrefix <= '59') { city = 'Bengaluru / Karnataka'; days = 2; }
   else if (pinPrefix >= '60' && pinPrefix <= '64') { city = 'Chennai / Tamil Nadu'; days = 3; }
